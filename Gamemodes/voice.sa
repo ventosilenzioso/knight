@@ -1,0 +1,45 @@
+// Proximity voice demo. Requires the voice sidecar:
+//   ./knight-voice -addr :7788 -range 30
+//   ./knight-server -cfg "" -gamemode Gamemodes/voice.sa
+system::config() {
+    server.name = "Knight Voice";
+    server.port = 7777;
+    server.max_players = 32;
+};
+
+system::start() {
+    AddPlayerClass(0, 1958.4, 1343.2, 15.4, 270.0, 24, 50);
+};
+
+player::spawn() {
+    if (VoiceJoin(playerid)) {
+        SendClientMessage(playerid, "Voice aktif. Radius {VoicePeers(playerid)}");
+    } else {
+        SendClientMessage(playerid, "Voice tidak tersedia (sidecar mati?).");
+    }
+};
+
+player::command("/voice") {
+    SendClientMessage(playerid, "Mendengar: [{VoicePeers(playerid)}]");
+};
+
+player::command("/vmute") {
+    VoiceMute(playerid, true);
+    SendClientMessage(playerid, "Mic di-mute.");
+};
+
+player::command("/vunmute") {
+    VoiceMute(playerid, false);
+    SendClientMessage(playerid, "Mic aktif.");
+};
+
+player::command("/vdeaf") {
+    VoiceDeafen(playerid, true);
+    SendClientMessage(playerid, "Tuli sementara.");
+};
+
+player::command("/vrange", float r) {
+    if (VoiceSetRange(r)) {
+        SendClientMessage(playerid, "Radius voice: {r}");
+    }
+};

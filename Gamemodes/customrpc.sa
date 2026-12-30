@@ -1,0 +1,51 @@
+// Custom RPC demonstration.
+//
+// A modified client (or a companion app) sends RPC 200 with two int32 values.
+// The gamemode reads the binary payload and answers on RPC 201 with the same
+// layout.
+//
+//   ./knight-server -cfg "" -gamemode Gamemodes/customrpc.sa
+//   ./knight-client -host 127.0.0.1 -port 7777 -name RPCBot \
+//       -customrpc 200 -rpc1 42 -rpc2 8
+//
+// client_mod is true: only clients that append "+knight-rpc" to their version
+// string may use this RPC. Set it to false to accept every client.
+system::config() {
+    server.name = "Knight Custom RPC";
+    server.port = 7777;
+    server.max_players = 32;
+};
+
+let received = 0;
+
+function onInventoryRPC(RPC rpc) {
+    received += 1;
+
+    // Binary payload, little-endian, agreed with the client mod:
+    //   int32 item_id, int32 amount
+    let item = rpc.reader.read_int32();
+    let amount = rpc.reader.read_int32();
+
+    if (!rpc.reader.valid()) {
+        Log("rpc {rpc.id}: truncated payload from {rpc.playerid}");
+        return;
+    }
+
+    Log("rpc {rpc.id} from {rpc.playerid}: item={item} amount={amount}");
+
+    // Answer on RPC 201 using the same layout.
+    SendCustomRPC(rpc.playerid, 201, RPCPack("u32", item, "u32", amount));
+};
+
+system::start() {
+    AddPlayerClass(0, 1958.4, 1343.2, 15.4, 270.0, 24, 50);
+
+    let ok = HandleCustomRPC(200, onInventoryRPC, {
+        direction: "incoming",
+        max_size: 4096,
+        rate_limit: 20,
+        client_mod: true
+    });
+
+    Log("custom rpc 200 registered={ok}, active ids={CustomRPCIds()}");
+};

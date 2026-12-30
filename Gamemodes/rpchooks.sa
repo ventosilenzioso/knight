@@ -1,0 +1,49 @@
+// HandleRPC / CheckRPC demonstration.
+//
+// Unlike HandleCustomRPC (one handler per id), HandleRPC allows several
+// handlers per id, ordered by priority, each with an optional payload filter.
+// The first matching handler consumes the packet; if none matches, the packet
+// is ignored.
+//
+//   ./knight-server -cfg "" -gamemode Gamemodes/rpchooks.sa
+//   ./knight-client -host 127.0.0.1 -port 7777 -name RPCBot \
+//       -customrpc 230 -rpc1 1094795585 -rpc2 7      # payload starts with "AA"
+system::config() {
+    server.name = "Knight RPC Hooks";
+    server.port = 7777;
+    server.max_players = 32;
+};
+
+let exactHits = 0;
+let fallbackHits = 0;
+
+// Highest priority: only payloads that begin with "AA".
+function onExact(RPC rpc) {
+    exactHits += 1;
+    let value = rpc.reader.read_int32();
+    Log("exact handler: id={rpc.id} player={rpc.playerid} value={value}");
+};
+
+// Lower priority: anything else on the same id.
+function onFallback(RPC rpc) {
+    fallbackHits += 1;
+    Log("fallback handler: id={rpc.id} len={rpc.length}");
+};
+
+system::start() {
+    AddPlayerClass(0, 1958.4, 1343.2, 15.4, 270.0, 24, 50);
+
+    HandleRPC(230, onFallback, { priority: 1, max_size: 4096, rate_limit: 20 });
+    HandleRPC(230, onExact, {
+        priority: 50,
+        direction: "incoming",
+        filter: { match: "prefix", bytes: "AA" }
+    });
+
+    // Pure predicate, no registration: does this payload look like ours?
+    let probe = RPCPack("u8", 65, "u8", 65, "u8", 1);
+    Log("CheckRPC prefix={CheckRPC(230, probe, { match: "prefix", bytes: "AA" })}");
+    Log("CheckRPC contains={CheckRPC(230, probe, { match: "contains", bytes: "A" })}");
+    Log("CheckRPC offset={CheckRPC(230, probe, { match: "exact", bytes: "AA", offset: 0, length: 2 })}");
+    Log("hooks on 230={RPCHookCount(230)}");
+};
