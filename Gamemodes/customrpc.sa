@@ -6,7 +6,7 @@
 //
 //   ./knight-server -cfg "" -gamemode Gamemodes/customrpc.sa
 //   ./knight-client -host 127.0.0.1 -port 7777 -name RPCBot \
-//       -customrpc 200 -rpc1 42 -rpc2 8
+//       -customrpc 200 -rpc1 42 -rpc2 8 -waitrpc 201
 //
 // client_mod is true: only clients that append "+knight-rpc" to their version
 // string may use this RPC. Set it to false to accept every client.
